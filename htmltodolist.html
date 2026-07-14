@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>To‑Do List </title>
+   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body
+    {background:#f5f7fb}
+    .app-header{
+      background:linear-gradient(90deg,#0d6efd,#6610f2);
+      color:#fff}
+    .card-compact
+    {border-radius:.75rem}
+    .todo-done
+    {opacity:.6;
+      text-decoration:line-through}
+    table td, table th
+    {vertical-align:middle}
+  </style>
+</head>
+<body>
+<nav class="navbar app-header py-3">
+  <div class="container d-flex justify-content-between align-items-center">
+    <span class="navbar-brand mb-0 h4">My To‑Do List</span>
+    <small class="text-white-50">Local • Bootstrap + jQuery</small>
+  </div>
+</nav>
+<main class="container my-4">
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="card shadow-sm p-3 card-compact">
+        <h5 class="mb-3">Add Task</h5>
+        <form id="taskForm" class="row g-2">
+          <div class="col-12">
+            <label class="form-label">Task</label>
+            <input id="taskInput" class="form-control" required placeholder="What needs to be done?" />
+          </div>
+          <div class="col-6">
+            <label class="form-label">Priority</label>
+            <select id="taskPriority" class="form-select">
+              <option value="Normal">Normal</option>
+              <option value="Important">Important</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Due Date</label>
+            <input id="taskDate" type="date" class="form-control" />
+          </div>
+          <div class="col-12 d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Add Task</button>
+            <button id="clearForm" type="button" class="btn btn-outline-secondary">Reset</button>
+          </div>
+        </form>
+        <hr />
+        <h6 class="mb-2">Filters</h6>
+        <div class="d-flex gap-2 mb-2">
+          <select id="filterPriority" class="form-select">
+            <option value="">All Priorities</option>
+            <option>Normal</option>
+            <option>Important</option>
+            <option>Urgent</option>
+          </select>
+          <select id="filterStatus" class="form-select">
+            <option value="">All</option>
+            <option value="active">Active</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="applyFilters" class="btn btn-sm btn-outline-primary">Apply</button>
+          <button id="resetFilters" class="btn btn-sm btn-outline-secondary">Reset</button>
+        </div>
+      </div>
+      <div class="card mt-3 shadow-sm p-3">
+        <h6 class="mb-2">Summary</h6>
+        <div>Total: <strong id="totalCount">0</strong></div>
+        <div>Active: <strong id="activeCount">0</strong></div>
+        <div>Completed: <strong id="doneCount">0</strong></div>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="card shadow-sm p-3">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">Tasks</h5>
+          <div>
+            <button id="exportTasks" class="btn btn-sm btn-outline-success me-2"><i class="bi bi-download"></i> Export</button>
+            <button id="clearAll" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Clear All</button>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" id="tasksTable">
+            <thead>
+              <tr>
+                <th>Done</th>
+                <th>Task</th>
+                <th>Priority</th>
+                <th>Due</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="text-center py-3 muted">
+  <small>To‑Do List • Data stored locally</small>
+</footer>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script>
+$(function(){
+  const KEY = 'todo_list_v1';
+  let tasks = JSON.parse(localStorage.getItem(KEY) || '[]');
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function save(){ localStorage.setItem(KEY, JSON.stringify(tasks)); }
+  function formatDate(d){ return d ? d : '-'; }
+  function render(list){
+    const $tb = $('#tasksTable tbody').empty();
+    if(list.length===0){ $tb.append('<tr><td colspan="5" class="text-muted">No tasks yet</td></tr>'); }
+    let total=0, done=0;
+    list.forEach(t=>{
+      total++;
+      if(t.done) done++;
+      const $tr = $('<tr>').data('id', t.id).toggleClass('table-success', t.done);
+      const $chk = $('<input type="checkbox" class="form-check-input">').prop('checked', t.done);
+      $tr.append($('<td>').append($chk));
+      const $taskTd = $('<td>').text(t.text).addClass(t.done? 'todo-done':'');
+      $tr.append($taskTd);
+      $tr.append($('<td>').text(t.priority));
+      $tr.append($('<td>').text(formatDate(t.due)));
+      const $acts = $('<td class="text-end">');
+      $acts.append('<button class="btn btn-sm btn-outline-primary me-1 edit-btn" title="Edit"><i class="bi bi-pencil"></i></button>');
+      $acts.append('<button class="btn btn-sm btn-outline-danger delete-btn" title="Delete"><i class="bi bi-trash"></i></button>');
+      $tr.append($acts);
+      $tb.append($tr);
+      $chk.on('change', function(){ toggleDone(t.id, $(this).is(':checked')); });
+    });
+    $('#totalCount').text(total);
+    $('#doneCount').text(done);
+    $('#activeCount').text(total - done);
+  }
+  function addTask(text, priority, due){
+    const task = { id: uid(), text, priority, due, done: false };
+    tasks.unshift(task); save(); render(getFiltered());
+  }
+  function toggleDone(id, flag){
+    const t = tasks.find(x=>x.id===id); if(!t) return; t.done = !!flag; save(); render(getFiltered());
+  }
+  function deleteTask(id){ if(!confirm('Delete this task?')) return; tasks = tasks.filter(x=>x.id!==id); save(); render(getFiltered()); }
+  function editTask(id){
+    const t = tasks.find(x=>x.id===id); if(!t) return;
+    $('#taskInput').val(t.text); $('#taskPriority').val(t.priority); $('#taskDate').val(t.due);
+    tasks = tasks.filter(x=>x.id!==id); save(); render(getFiltered());
+  }
+  function getFiltered(){
+    let list = tasks.slice();
+    const p = $('#filterPriority').val(); const s = $('#filterStatus').val();
+    if(p) list = list.filter(x=> x.priority===p);
+    if(s==='active') list = list.filter(x=> !x.done);
+    if(s==='done') list = list.filter(x=> x.done);
+    return list;
+  }
+
+    $('#taskForm').on('submit', function(e){
+    e.preventDefault();
+    const txt = $('#taskInput').val().trim(); const pr = $('#taskPriority').val(); const due = $('#taskDate').val();
+    if(!txt){ alert('Enter a task'); return; }
+    addTask(txt, pr, due);
+    this.reset(); $('#taskDate').val('');
+  });
+  $('#clearForm').on('click', function(){ $('#taskForm')[0].reset(); });
+  $('#applyFilters').on('click', function(){ render(getFiltered()); });
+  $('#resetFilters').on('click', function(){ $('#filterPriority').val(''); $('#filterStatus').val(''); render(getFiltered()); });
+
+    $('#tasksTable').on('click', '.delete-btn', function(){ const id = $(this).closest('tr').data('id'); deleteTask(id); });
+  $('#tasksTable').on('click', '.edit-btn', function(){ const id = $(this).closest('tr').data('id'); editTask(id); });
+
+    $('#exportTasks').on('click', function(){ if(tasks.length===0){ alert('No tasks'); return; }
+    const rows = [['Task','Priority','Due','Done']].concat(tasks.map(t=> [t.text,t.priority,t.due || '', t.done? 'Yes':'No']));
+    const csv = rows.map(r=> r.map(c=> '"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='tasks.csv'; a.click(); URL.revokeObjectURL(url);
+  });
+  $('#clearAll').on('click', function(){ if(!confirm('Clear all tasks?')) return; tasks = []; save(); render(getFiltered()); });
+  $('#taskDate').val(''); render(getFiltered());
+});
+</script>
+</body>
+</html>
